@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Alok Kumar Singh"><meta name="copyright" content="© 2026 Alok Kumar Singh. All rights reserved.">
+<title>Mast, Tripod &amp; Guy 3D Calculator · Alok Kumar Singh</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: engineering desk tool — calm, exact, results first
+   IDEA: a surveyor's field sheet beside a live 3D model of the mast in the wind
+   PICTURE: the deformed mast, guys and base drawn large in 3D, coloured by utilisation
+   COLOUR and TYPE: deep green ground for the header, white work surface, lime-white highlights, coral for failures; Inter Tight + Inter
+   LAYOUT: finding band on top, 3D model + KPI rail, inputs at the side, analysis tabs below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1512);--panel:light-dark(#f5f8f6,#14201b);--line:light-dark(#d5ded9,#26352e);--ink:light-dark(#10201a,#e7efe9);--mut:light-dark(#5a6b63,#9db0a6);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--ok:#1f9d55;--warn:#e0a100;--acc:light-dark(#00695a,#7fd3b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0}
+.top{background:var(--green);color:#fff;padding:18px max(3vw,14px) 16px}
+.top h1{font-size:clamp(20px,2.6vw,30px);line-height:1.1;text-wrap:balance}
+.top .find{margin-top:6px;color:var(--lime);font-size:15px}
+.top .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.top select,.top button{font:14px Inter,sans-serif;border-radius:8px;border:1px solid #2f6f62;background:#0b5a4d;color:#fff;padding:8px 12px;min-height:40px}
+.top button.pri{background:var(--lime);color:var(--green);border-color:var(--lime);font-weight:600}
+.wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;padding:14px max(2vw,12px);max-width:1680px;margin:auto}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}.side{order:2}}
+.side details{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.side summary{cursor:pointer;padding:10px 12px;font-weight:600;font-family:"Inter Tight",sans-serif;font-size:15px}
+.fg{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:6px 8px;padding:0 12px 12px;align-items:center}
+.fg label{font-size:13px;color:var(--mut)}
+input,select,textarea{font:15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%}
+.fg input{text-align:right;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{cursor:pointer;font:14px Inter,sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;min-height:40px}
+button.pri{background:var(--green);color:#fff;border-color:var(--green)}
+.sep{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--ink);border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+.view{position:relative;height:clamp(420px,62vh,680px);border-radius:12px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(circle at 50% 30%,light-dark(#f3f8f5,#17261f),light-dark(#dfe8e3,#0a110e))}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.hud{position:absolute;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud.t{top:10px}.hud.b{bottom:10px}
+.pill{background:light-dark(rgba(255,255,255,.9),rgba(10,20,16,.88));border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill button{min-height:32px;padding:4px 10px;font-size:13px}
+.pill input[type=range]{width:clamp(110px,18vw,220px);padding:0;accent-color:var(--green)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.info{position:absolute;right:10px;top:58px;width:min(300px,calc(100% - 20px));display:none}
+.info.on{display:block}
+.legend{position:absolute;right:12px;bottom:64px;font-size:12px}
+.legend .g{width:16px;height:120px;border-radius:4px;background:linear-gradient(to top,#1f9d55,#9bcf3f 40%,#ffd23f 65%,#ff9a3c 82%,#ff6f59 95%,#b0003a)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;border-left:4px solid var(--acc);background:var(--panel)}
+.kpi.ok{border-left-color:var(--ok)}.kpi.warn{border-left-color:var(--warn)}.kpi.bad{border-left-color:var(--coral)}
+.kpi .v{font:700 21px "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12.5px;color:var(--mut)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:6px}
+nav.tabs button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font-weight:600}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--green)}
+section.tab{display:none;padding:12px 0}section.tab.on{display:block}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--bg)}
+.card h3{font-size:16px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:1px 8px;border-radius:5px;font-size:12px;font-weight:700;white-space:nowrap}
+.tag.ok{background:#1f9d5522;color:var(--ok)}.tag.warn{background:#e0a10026;color:#a87800}.tag.bad{background:#ff6f5930;color:#d23c25}
+.barbg{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:60px}.barbg i{display:block;height:100%}
+.log{font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:420px;overflow:auto}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.scroll{overflow-x:auto}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-top:6px}.lg span{display:inline-flex;align-items:center;gap:6px}.lg i{width:18px;height:3px;border-radius:2px;display:inline-block}
+@media(max-width:600px){.legend{display:none}.view{height:520px}}
+.note{font-size:13px;color:var(--mut)}
+.rep{background:#fff;color:#111;padding:20px;border-radius:8px}
+.rep table td,.rep table th{border-bottom:1px solid #ccc;color:#111}
+@media(max-width:600px){table{font-size:12.5px}.fg{grid-template-columns:minmax(0,1fr) 96px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.top .bar,.side,nav.tabs,.view,.kpis{display:none}section.tab{display:none}section.tab#t-report{display:block}.wrap{display:block}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1 id="headline">Mast, tripod &amp; guy-rope calculator</h1>
+  <div class="find" id="finding">Solving…</div>
+  <div class="bar">
+    <select id="preset" aria-label="Preset"></select>
+    <button class="pri" id="bEnv">Find max sustainable wind</button>
+    <button id="bWorst">Go to worst azimuth</button>
+  </div>
+</div>
+<div class="wrap">
+  <aside class="side" id="side"></aside>
+  <main>
+    <div class="view" id="view">
+      <canvas id="cv" aria-label="3D model of the mast; drag to orbit, wheel or pinch to zoom, shift-drag to pan, click a part for details"></canvas>
+      <div class="hud t">
+        <div class="pill"><button id="cIso">3D</button><button id="cSide">Side</button><button id="cPlan">Plan</button><button id="cMode">Animate mode 1</button></div>
+        <div class="pill" id="status">–</div>
+      </div>
+      <div class="pill info" id="info"></div>
+      <div class="legend pill" style="flex-direction:column;align-items:flex-start;gap:4px"><span>stress util.</span><div style="display:flex;gap:6px"><div class="g"></div><div style="display:flex;flex-direction:column;justify-content:space-between;height:120px"><span>≥1.0</span><span>0.5</span><span>0</span></div></div></div>
+      <div class="hud b">
+        <div class="pill"><span>Basic wind V<sub>b</sub></span><input type="range" id="sV" min="0" max="80" step="0.5"><span class="num" id="oV"></span></div>
+        <div class="pill"><span>Azimuth</span><input type="range" id="sA" min="0" max="345" step="15"><span class="num" id="oA"></span></div>
+        <div class="pill"><span>Deflection ×</span><input type="range" id="sX" min="1" max="30" step="1" value="8"><span class="num" id="oX"></span></div>
+      </div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <nav class="tabs" id="tabs">
+      <button data-t="limits" class="on">Limit states &amp; worked sums</button>
+      <button data-t="env">Wind envelope</button>
+      <button data-t="guys">Guys</button>
+      <button data-t="mast">Mast, joints &amp; dynamics</button>
+      <button data-t="drive">Drives &amp; deployment</button>
+      <button data-t="cal">Test calibration</button>
+      <button data-t="ver">Verification</button>
+      <button data-t="report">Report</button>
+    </nav>
+    <section class="tab on" id="t-limits">
+      <div class="card scroll"><h3>Limit-state utilisation at the current wind and azimuth</h3><table><thead><tr><th>Check</th><th class="r">Demand</th><th class="r">Capacity</th><th>Utilisation</th><th>Status</th></tr></thead><tbody id="limT"></tbody></table></div>
+      <div class="card"><h3>Step-by-step worked sums</h3><div class="log" id="audit"></div></div>
+    </section>
+    <section class="tab" id="t-env">
+      <div class="card"><h3>Utilisation of each limit state versus basic wind speed (worst azimuth)</h3><div class="fig" id="fEnv"><svg></svg></div><p class="note" id="envNote"></p></div>
+    </section>
+    <section class="tab" id="t-guys">
+      <div class="two">
+        <div class="card"><h3>Guy tension versus wind (current azimuth)</h3><div class="fig" id="fGuy"><svg></svg></div></div>
+        <div class="card scroll"><h3>Guy states now</h3><table class="stack"><thead><tr><th>Guy</th><th class="r">Bearing</th><th class="r">Height</th><th class="r">T (kN)</th><th class="r">ΔL (mm)</th><th class="r">E<sub>s</sub> (GPa)</th><th class="r">Uplift (kN)</th><th>State</th></tr></thead><tbody id="guyT"></tbody></table><p class="note">Tension from the Ernst secant modulus between the pretension T<sub>0</sub> and the current T, so sag and slackening are both captured. A guy is reported slack below 2 % of T<sub>0</sub>.</p></div>
+      </div>
+    </section>
+    <section class="tab" id="t-mast">
+      <div class="two">
+        <div class="card"><h3>Deflection along the mast</h3><div class="fig" id="fDef"><svg></svg></div></div>
+        <div class="card"><h3>Von Mises stress along the mast</h3><div class="fig" id="fSig"><svg></svg></div></div>
+      </div>
+      <div class="card scroll"><h3>Telescopic joints – guide bushing reactions</h3><table><thead><tr><th>Joint</th><th class="r">z (m)</th><th class="r">M (kN·m)</th><th class="r">V (kN)</th><th class="r">R<sub>foot</sub> (kN)</th><th class="r">R<sub>collar</sub> (kN)</th><th class="r">p<sub>mean</sub> (MPa)</th><th class="r">p<sub>peak</sub> (MPa)</th></tr></thead><tbody id="jointT"></tbody></table><p class="note">R<sub>foot</sub> = M/a, R<sub>collar</sub> = M/a + V, p<sub>mean</sub> = (4/π)·R/(L·D), p<sub>peak</sub> = k<sub>edge</sub>·p<sub>mean</sub>. Square-ended bushings concentrate pressure at the ends far above this; our 3D CalculiX contact runs showed about 10× the mean. Set k<sub>edge</sub> from your own FE.</p></div>
+      <div class="card"><h3>Dynamics</h3><div class="log" id="dyn"></div></div>
+    </section>
+    <section class="tab" id="t-drive">
+      <div class="card"><h3>Drive and deployment inputs</h3><div class="fg" id="driveIn" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr) 100px);padding:0"></div></div>
+      <div class="kpis" id="driveK"></div>
+      <div class="card"><h3>Worked sums</h3><div class="log" id="driveLog"></div></div>
+    </section>
+    <section class="tab" id="t-cal">
+      <div class="card">
+        <h3>Calibrate stiffness from test or field data</h3>
+        <p class="note">One row per test: <b>basic wind V<sub>b</sub> (m/s), measured tip sway (mm), measured peak guy tension (kN, optional)</b>, all at the current azimuth. A Levenberg–Marquardt fit adjusts two multipliers: mast bending stiffness c<sub>EI</sub>, which absorbs joint clearance and base compliance, and rope modulus c<sub>E</sub>.</p>
+        <textarea id="csv" rows="6"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="pri" id="bCal">Calibrate</button><button id="bSyn">Fill synthetic demo data</button><button id="bCalR">Reset multipliers to 1.00</button></div>
+        <div class="log" id="calLog" style="margin-top:10px">No calibration run yet.</div>
+      </div>
+    </section>
+    <section class="tab" id="t-ver">
+      <div class="card scroll"><h3>Solver verification against closed-form results</h3><div style="margin-bottom:8px"><button class="pri" id="bVer">Run verification</button></div><table><thead><tr><th>Test</th><th class="r">Reference</th><th class="r">Solver</th><th class="r">Error</th><th>Result</th></tr></thead><tbody id="verT"></tbody></table></div>
+    </section>
+    <section class="tab" id="t-report">
+      <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><button class="pri" id="bRep">Rebuild report</button><button id="bCopy">Copy report as Markdown</button><button id="bPrint">Print / save PDF</button><span class="note" id="repMsg"></span></div><div class="rep" id="rep"></div></div>
+    </section>
+    <p class="note">Second-order (P-Δ) beam model of the mast with tension-only guys. It is a design-stage check, not a substitute for a full 3D FE model of collars, clamps and bolted joints. Preset dimensions are approximate classes; check them against the manufacturer's datasheet.</p>
+    <p class="note">© 2026 <a href="/">Alok Kumar Singh</a>. All rights reserved. You may use this calculator online. Copying, modifying, redistributing or re-hosting this page, its code or its solver is not permitted without written permission. The calculation engine runs on a private server.</p>
+  </main>
+</div>
+<script>
+/* © 2026 Alok Kumar Singh. All rights reserved. This page is an interface only; the
+   engineering solver runs on a private server. Copying, modification or redistribution of
+   this page or its outputs as a product is not permitted without written permission. */
+{
+const API_URL = 'https://REPLACE-WITH-YOUR-SERVICE.onrender.com';
+const $ = id => document.getElementById(id);
+const f = (x, d = 1) => Number.isFinite(x) ? x.toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+async function call(op, args) {
+  const r = await fetch(API_URL.replace(/\/$/, '') + '/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, args }) });
+  const j = await r.json().catch(() => ({ error: 'HTTP ' + r.status }));
+  if (!r.ok || j.error) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
+const ROPE_NAMES = { galv: 'Galvanised steel 6x19 IWRC (E 100 GPa)', ss316: 'Stainless 316 7x19 (E 90 GPa)', kevlar: 'Aramid (Kevlar) braid (E 60 GPa)', dyneema: 'UHMWPE (Dyneema) braid (E 50 GPa)' };
+// ------------------------------------------------------------------ inputs (user units, scale to SI)
+const IN = [
+  ['g', 'Geometry & payload'],
+  ['H', 'Extended height', 'm', 6.5, 1, 0.1], ['stages', 'Telescopic stages', '', 3, 1, 1], ['D1', 'Base tube OD', 'mm', 160, 1e-3, 1], ['Dn', 'Top tube OD', 'mm', 120, 1e-3, 1], ['t', 'Wall thickness', 'mm', 4, 1e-3, 0.5],
+  ['overlap', 'Stage overlap a', 'mm', 500, 1e-3, 10], ['mCollar', 'Collar mass per joint', 'kg', 4, 1, 0.5],
+  ['payMass', 'Payload mass', 'kg', 400, 1, 5], ['payArea', 'Payload sail area', 'm²', 0.5, 1, 0.05], ['payCf', 'Payload force coeff. C<sub>f</sub>', '', 1.3, 1, 0.05],
+  ['ecc', 'Payload CG offset e (adverse)', 'mm', 150, 1e-3, 10], ['payHcg', 'Payload CG above top', 'mm', 300, 1e-3, 10], ['payJ', 'Payload rotary inertia', 'kg·m²', 25, 1, 1],
+  ['g', 'Base'],
+  ['baseType', 'Base type', 'sel', 'tripod', [['tripod', 'Tripod'], ['fixed', 'Fixed base plate']]],
+  ['Rf', 'Tripod foot radius', 'm', 2.0, 1, 0.1], ['footAz0', 'Foot 1 bearing', '°', 0, 1, 15], ['baseMass', 'Tripod / base mass', 'kg', 79, 1, 1], ['stakeCap', 'Stake pull-out per foot', 'kN', 0, 1e3, 0.5],
+  ['slopeDeg', 'Ground slope (adverse)', '°', 0, 1, 1], ['kBase', 'Base rotational stiffness (0 = rigid)', 'kN·m/rad', 0, 1e3, 100],
+  ['boltN', 'Flange bolts', '', 8, 1, 1], ['boltPCD', 'Bolt PCD', 'mm', 220, 1e-3, 5], ['boltSize', 'Bolt size M', 'sel', '12', [['10', 'M10'], ['12', 'M12'], ['16', 'M16'], ['20', 'M20'], ['24', 'M24']]], ['boltGrade', 'Bolt grade', 'sel', '8.8', [['8.8', '8.8'], ['10.9', '10.9']]],
+  ['g', 'Wind – IS 875 (Part 3):2015'],
+  ['Vb', 'Basic wind speed V<sub>b</sub>', 'm/s', 47, 1, 0.5], ['k1', 'Risk coefficient k<sub>1</sub>', '', 0.71, 1, 0.01], ['tc', 'Terrain category', 'sel', '2', [['1', 'TC 1'], ['2', 'TC 2'], ['3', 'TC 3'], ['4', 'TC 4']]],
+  ['k3', 'Topography k<sub>3</sub>', '', 1, 1, 0.05], ['k4', 'Importance (cyclonic) k<sub>4</sub>', '', 1, 1, 0.05], ['KdKaKc', 'K<sub>d</sub>·K<sub>a</sub>·K<sub>c</sub> (p<sub>d</sub> ≥ 0.7p<sub>z</sub>)', '', 1, 1, 0.05],
+  ['gust', 'Gust / dynamic factor on loads', '', 1, 1, 0.05], ['CfTube', 'Tube force coeff. C<sub>f</sub>', '', 1.2, 1, 0.05], ['CfRope', 'Rope force coeff.', '', 1.2, 1, 0.05], ['logDec', 'Structural log decrement δ', '', 0.05, 1, 0.01],
+  ['g', 'Guy ropes'],
+  ['nLev', 'Guy levels', 'sel', '1', [['0', 'None (free-standing)'], ['1', '1 level'], ['2', '2 levels'], ['3', '3 levels']]],
+  ['h1', 'Level 1 height h/H', '', 0.72, 1, 0.01], ['R1', 'Level 1 anchor radius', 'm', 4, 1, 0.1], ['h2', 'Level 2 height h/H', '', 0.42, 1, 0.01], ['R2', 'Level 2 anchor radius', 'm', 2.9, 1, 0.1], ['h3', 'Level 3 height h/H', '', 0.95, 1, 0.01], ['R3', 'Level 3 anchor radius', 'm', 5, 1, 0.1],
+  ['nGuys', 'Guys per level', 'sel', '3', [['3', '3-way (120°)'], ['4', '4-way (90°)']]], ['guyAz0', 'Guy 1 bearing', '°', 0, 1, 15],
+  ['ropeKey', 'Rope material', 'sel', 'galv', Object.entries(ROPE_NAMES)],
+  ['ropeD', 'Rope diameter', 'mm', 6, 1e-3, 0.5], ['ropeMBL', 'Rope min. breaking load', 'kN', 23.6, 1e3, 0.5], ['pretPct', 'Pretension', '% MBL', 10, 1, 1], ['anchorCap', 'Anchor working capacity', 'kN', 8, 1e3, 0.5],
+  ['g', 'Material & limits'],
+  ['mat', 'Mast material', 'sel', 'al6061', [['al6061', 'Al 6061-T6'], ['al6082', 'Al 6082-T6'], ['steel', 'Steel S355'], ['cf', 'Carbon fibre (quasi-iso.)'], ['gfrp', 'GFRP'], ['custom', 'Custom']]],
+  ['E', 'Young\'s modulus E', 'GPa', 68.9, 1e9, 0.1], ['Fy', 'Yield / allowable basis F<sub>y</sub>', 'MPa', 240, 1e6, 5], ['rho', 'Density', 'kg/m³', 2700, 1, 10],
+  ['fosMat', 'FoS on tube / bolts', '', 1.5, 1, 0.05], ['fosRope', 'FoS on rope MBL', '', 2.5, 1, 0.1], ['fosTip', 'FoS on tip-over', '', 1.5, 1, 0.05], ['lamReq', 'Min. buckling factor λ', '', 2.0, 1, 0.1],
+  ['pBushAllow', 'Bushing allowable pressure', 'MPa', 20, 1e6, 1], ['edgeK', 'Bushing edge-peaking k<sub>edge</sub>', '', 3, 1, 0.5], ['bushL', 'Bushing length L', 'mm', 80, 1e-3, 5], ['muBush', 'Bushing friction μ', '', 0.15, 1, 0.01], ['tiltLim', 'Payload tilt limit', '°', 2, 1, 0.1],
+  ['cEI', 'Calibrated EI multiplier c<sub>EI</sub>', '', 1, 1, 0.01], ['cE', 'Calibrated rope modulus c<sub>E</sub>', '', 1, 1, 0.01],
+];
+const MATS = { al6061: [68.9, 240, 2700], al6082: [70, 255, 2700], steel: [210, 355, 7850], cf: [70, 400, 1550], gfrp: [26, 200, 1850] };
+const DIN = [
+  ['type', 'Drive type', 'sel', 'winch', [['winch', 'Wire-rope winch + sheaves'], ['strap', 'Internal flat strap'], ['screw', 'Trapezoidal lead screw']]],
+  ['deployKmh', 'Deployment wind at top', 'km/h', 40, 1, 1], ['guysInDeploy', 'Guys engaged while deploying', 'sel', '0', [['0', 'No'], ['1', 'Yes']]],
+  ['nFalls', 'Rope / strap falls', '', 2, 1, 1], ['nSheaves', 'Sheaves in path', '', 2, 1, 1], ['etaSheave', 'Efficiency per sheave', '', 0.96, 1, 0.01],
+  ['hoistD', 'Hoist rope dia. d', 'mm', 5, 1e-3, 0.5], ['hoistMBL', 'Hoist rope MBL', 'kN', 15, 1e3, 0.5], ['sheaveD', 'Sheave pitch dia. D', 'mm', 100, 1e-3, 5], ['DdMin', 'Min. D/d', '', 18, 1, 1], ['fosHoistReq', 'Min. hoist rope FoS', '', 5, 1, 0.5],
+  ['drumD', 'Drum dia.', 'mm', 90, 1e-3, 5], ['deadWraps', 'Dead wraps on drum', '', 3, 1, 1], ['muDrum', 'Rope–drum friction μ', '', 0.12, 1, 0.01],
+  ['gearRatio', 'Gear ratio', '', 20, 1, 1], ['etaGear', 'Gear efficiency', '', 0.85, 1, 0.01], ['crankR', 'Crank radius', 'mm', 150, 1e-3, 5],
+  ['strapBreak', 'Strap breaking load', 'kN', 20, 1e3, 1],
+  ['screwDm', 'Screw mean dia.', 'mm', 32, 1e-3, 1], ['screwLead', 'Screw lead', 'mm', 6, 1e-3, 1], ['muScrew', 'Thread friction μ', '', 0.15, 1, 0.01], ['screwLen', 'Free screw length', 'm', 2, 1, 0.1], ['screwK', 'Screw buckling K', '', 2, 1, 0.1],
+];
+const PRESETS = {
+  v5: ['400 kg tripod mast 6.5 m, 1-level guys', {}],
+  free: ['400 kg tripod mast 6.5 m, free-standing', { nLev: '0' }],
+  fixed: ['400 kg mast on base plate, free-standing', { nLev: '0', baseType: 'fixed' }],
+  pwm: ['Light winch mast 18 m, 20 kg, 2-level 4-way Kevlar (class)', { H: 18, stages: 6, D1: 165, Dn: 75, t: 3, payMass: 20, payArea: 0.45, payCf: 1.25, ecc: 80, Rf: 1.4, baseMass: 45, Vb: 39, nLev: '2', h1: 0.85, R1: 7.5, h2: 0.45, R2: 5.4, nGuys: '4', ropeKey: 'kevlar', ropeD: 6, ropeMBL: 18, anchorCap: 6, payJ: 2 }],
+  screw: ['Lead-screw mast 12 m, 250 kg, 4-way (class)', { H: 12, stages: 5, D1: 220, Dn: 110, t: 5, payMass: 250, payArea: 0.85, Rf: 2.2, baseMass: 140, nLev: '1', h1: 0.75, R1: 6.5, nGuys: '4', ropeD: 8, ropeMBL: 42, anchorCap: 12, payJ: 15 }],
+  cf: ['Carbon 10 m light tactical, 18 kg, 4-way (class)', { H: 10, stages: 8, D1: 50, Dn: 50, t: 2.5, payMass: 18, payArea: 0.25, payCf: 1.2, ecc: 50, Rf: 1.2, baseMass: 14, Vb: 33, mat: 'cf', nLev: '1', h1: 0.75, R1: 4.5, nGuys: '4', ropeKey: 'kevlar', ropeD: 4, ropeMBL: 8.5, pretPct: 12, anchorCap: 3.5, payJ: 0.5, mCollar: 0.3, overlap: 200, bushL: 40 }],
+  pneu: ['Pneumatic 18 m, 400 kg, 2-level 4-way (class)', { H: 18, stages: 6, D1: 343, Dn: 191, t: 6, payMass: 400, payArea: 1.5, payCf: 1.35, Rf: 2.5, baseMass: 320, nLev: '2', h1: 0.85, R1: 12, h2: 0.45, R2: 8.6, nGuys: '4', ropeD: 8, ropeMBL: 42, anchorCap: 15, overlap: 800, mCollar: 12 }],
+};
+function field(spec) {
+  const [id, lab, unit, def, sc] = spec;
+  if (unit === 'sel') return `<label for="i_${id}">${lab}</label><select id="i_${id}">${sc.map(([v, t]) => `<option value="${v}"${v == def ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  return `<label for="i_${id}">${lab}${unit ? ' (' + unit + ')' : ''}</label><input id="i_${id}" type="number" step="${spec[5]}" value="${def}">`;
+}
+let html = '', open = 0;
+IN.forEach(s => { if (s[0] === 'g') { html += (open ? '</div></details>' : '') + `<details${open < 2 ? ' open' : ''}><summary>${s[1]}</summary><div class="fg">`; open++; } else html += field(s); });
+$('side').innerHTML = html + '</div></details>';
+$('driveIn').innerHTML = DIN.map(s => field(s)).join('');
+$('preset').innerHTML = Object.entries(PRESETS).map(([k, v]) => `<option value="${k}">Preset: ${v[0]}</option>`).join('');
+const rawV = id => { const e = $('i_' + id); return e.tagName === 'SELECT' ? e.value : parseFloat(e.value); };
+function params() {
+  const p = {};
+  IN.forEach(s => { if (s[0] === 'g') return; const v = rawV(s[0]); p[s[0]] = s[2] === 'sel' ? v : (Number.isFinite(v) ? v : s[3]) * s[4]; });
+  p.stages = Math.max(1, Math.min(10, Math.round(p.stages))); p.tc = +p.tc; p.nGuys = +p.nGuys; p.boltSize = +p.boltSize; p.boltN = Math.max(3, Math.round(p.boltN));
+  p.H = Math.max(1, p.H); p.overlap = Math.max(0.05, p.overlap);
+  const nl = +p.nLev; p.guyLevels = [];
+  for (let k = 1; k <= nl; k++) p.guyLevels.push({ hFrac: Math.min(1, Math.max(0.1, p['h' + k])), R: Math.max(0.5, p['R' + k]) });
+  p.ropeD = Math.max(1e-3, p.ropeD);
+  return p;
+}
+function dparams() { const d = {}; DIN.forEach(s => { const v = rawV(s[0]); d[s[0]] = s[2] === 'sel' ? v : (Number.isFinite(v) ? v : s[3]) * s[4]; }); d.guysInDeploy = d.guysInDeploy === '1'; return d; }
+function setIn(id, v) { const e = $('i_' + id); if (e) e.value = v; }
+function applyPreset(k) {
+  IN.forEach(s => { if (s[0] !== 'g') setIn(s[0], s[3]); });
+  Object.entries(PRESETS[k][1]).forEach(([id, v]) => setIn(id, v));
+  const m = MATS[rawV('mat')]; if (m) { setIn('E', m[0]); setIn('Fy', m[1]); setIn('rho', m[2]); }
+  syncSliders(); recompute();
+}
+// ------------------------------------------------------------------ state & compute (server calls)
+let P, A = null, MODE = null, ENV = null, seq = 0, tmr = 0, envSeq = 0;
+const ucol = u => { const st = [[0, [31, 157, 85]], [0.4, [155, 207, 63]], [0.65, [255, 210, 63]], [0.82, [255, 154, 60]], [0.95, [255, 111, 89]], [1.0, [176, 0, 58]]]; u = Math.max(0, Math.min(1, u)); for (let i = 1; i < st.length; i++) if (u <= st[i][0]) { const a = st[i - 1], b = st[i], t = (u - a[0]) / (b[0] - a[0]); return a[1].map((c, j) => c + t * (b[1][j] - c)); } return st[st.length - 1][1]; };
+const rawAz = () => +$('sA').value;
+function syncSliders() { $('sV').value = rawV('Vb'); }
+function showErr(e) { $('status').innerHTML = `<span class="tag bad">Solver server unreachable — it may be waking up, retrying…</span>`; console.warn(e); }
+function recompute(envToo = true) {
+  P = params(); $('oV').textContent = f(P.Vb, 1) + ' m/s'; $('oA').textContent = rawAz() + '°';
+  clearTimeout(tmr); tmr = setTimeout(() => run(envToo), 150);
+}
+async function run(envToo, tries = 0) {
+  const my = ++seq, p = P;
+  $('status').textContent = 'Solving…';
+  try { const s = await call('state', { p, az: rawAz() }); if (my !== seq) return; A = s; MODE = s.mode; renderAll(); }
+  catch (e) { if (my !== seq) return; showErr(e); if (tries < 6) setTimeout(() => my === seq && run(envToo, tries + 1), 5000); return; }
+  if (envToo) {
+    const me = ++envSeq;
+    try { const e = await call('env', { p }); if (me !== envSeq) return; ENV = e; renderFinding(); if ($('t-env').classList.contains('on')) drawEnvChart(); } catch (e) {}
+  }
+}
+// ------------------------------------------------------------------ rendering of panels
+function renderFinding() {
+  if (!A) return; const L = A.lim, cur = L.maxUtil;
+  $('status').innerHTML = cur <= 1 ? `<span class="tag ok">OK · max utilisation ${f(cur * 100, 0)} %</span>` : `<span class="tag bad">FAILS · ${L.gov.name}</span>`;
+  if (!ENV) { $('finding').textContent = 'Finding the governing wind…'; return; }
+  const g = ENV.gov ? ENV.gov.name.toLowerCase() : '–';
+  $('headline').textContent = ENV.capped ? 'Holds beyond 120 m/s basic wind' : `Sustainable basic wind ${f(ENV.Vallow, 1)} m/s (${f(ENV.Vallow * 3.6, 0)} km/h), governed by ${g}`;
+  $('finding').textContent = `Worst azimuth ${ENV.az}°. At the design V_b = ${f(P.Vb, 1)} m/s the check gives ${cur <= 1 ? 'a pass' : 'a failure'} at ${rawAz()}° (max utilisation ${f(cur * 100, 0)} %).` + (ENV.free ? ` Without guys the limit would be ${f(ENV.free.Vallow, 1)} m/s.` : '');
+  const k = $('kpis').querySelector('[data-k=env]'); if (k) { k.querySelector('.v').textContent = f(ENV.Vallow, 1) + ' m/s'; k.className = 'kpi ' + (ENV.Vallow >= P.Vb ? 'ok' : 'bad'); }
+}
+function renderAll() {
+  const r = A.r, L = A.lim, p = P;
+  const kp = [
+    ['Max utilisation now', f(L.maxUtil * 100, 0) + ' %', L.maxUtil > 1 ? 'bad' : L.maxUtil > 0.8 ? 'warn' : 'ok'],
+    ['Sustainable V<sub>b</sub> (all checks)', ENV ? f(ENV.Vallow, 1) + ' m/s' : '…', ENV ? (ENV.Vallow >= p.Vb ? 'ok' : 'bad') : '', 'env'],
+    ['Tip sway / tilt', f(r.tip * 1e3, 0) + ' mm · ' + f(r.tiltDeg, 2) + '°', ''],
+    ['Peak tube von Mises', f(r.vmMax / 1e6, 1) + ' MPa', r.vmMax * p.fosMat > p.Fy ? 'bad' : 'ok'],
+    ['Peak guy tension', A.M.nGuys ? f(r.Tmax / 1e3, 2) + ' kN · ' + r.slack + ' slack' : 'no guys', ''],
+    ['f<sub>1</sub> still air / now', MODE ? f(MODE.f[0], 2) + ' / ' + (A.dynNow ? f(A.dynNow[0], 2) : '–') + ' Hz' : '–', MODE && MODE.f[0] < 1 ? 'warn' : ''],
+    ['Buckling factor λ', A.buck ? f(A.buck.lambda, 2) : '–', A.buck && A.buck.lambda < p.lamReq ? 'bad' : 'ok'],
+  ];
+  $('kpis').innerHTML = kp.map(k => `<div class="kpi ${k[2]}"${k[3] ? ` data-k="${k[3]}"` : ''}><div class="v">${k[1]}</div><div class="l">${k[0]}</div></div>`).join('');
+  $('limT').innerHTML = L.list.map(l => { const u = l.util, c = u > 1 ? 'bad' : u > 0.8 ? 'warn' : 'ok', col = u > 1 ? 'var(--coral)' : u > 0.8 ? 'var(--warn)' : 'var(--ok)';
+    return `<tr><td>${l.name}${l.note ? `<div class="note">${l.note}</div>` : ''}</td><td class="r">${f(l.demand, l.unit === 'kN' || l.unit === '°' || l.unit === '×' || l.unit === 'FoS' ? 2 : 1)} ${l.unit}</td><td class="r">${l.inverse ? '≥ ' : '≤ '}${f(l.cap, 2)} ${l.unit}</td><td><div style="display:flex;gap:6px;align-items:center"><div class="barbg" style="flex:1"><i style="width:${Math.min(100, u * 100)}%;background:${col}"></i></div><span class="num">${f(u * 100, 0)} %</span></div></td><td><span class="tag ${c}">${u > 1 ? 'FAIL' : u > 0.8 ? 'NEAR' : 'PASS'}</span></td></tr>`; }).join('');
+  $('guyT').innerHTML = r.gs.length ? r.gs.map(g => `<tr><td>L${g.level + 1}-${g.idx + 1}</td><td class="r">${f(g.phi * 180 / Math.PI, 0)}°</td><td class="r">${f(g.h, 2)} m</td><td class="r">${f(g.T / 1e3, 3)}</td><td class="r">${f(g.dL * 1e3, 2)}</td><td class="r">${f(g.Es / 1e9, 1)}</td><td class="r">${f(g.Tv / 1e3, 2)}</td><td>${g.slack ? '<span class="tag warn">SLACK</span>' : g.T * p.fosRope > p.ropeMBL ? '<span class="tag bad">OVER</span>' : '<span class="tag ok">taut</span>'}</td></tr>`).join('') : '<tr><td colspan="8">No guys in this configuration.</td></tr>';
+  $('jointT').innerHTML = r.joints.length ? r.joints.map(j => `<tr><td>${j.j + 1} (stage ${j.j + 1}→${j.j + 2})</td><td class="r">${f(j.z, 2)}</td><td class="r">${f(j.M / 1e3, 2)}</td><td class="r">${f(j.V / 1e3, 2)}</td><td class="r">${f(j.Rfoot / 1e3, 2)}</td><td class="r">${f(j.Rcollar / 1e3, 2)}</td><td class="r">${f(j.pMean / 1e6, 2)}</td><td class="r">${f(j.pPeak / 1e6, 2)}</td></tr>`).join('') : '<tr><td colspan="8">Single-stage mast.</td></tr>';
+  $('audit').textContent = A.audit; $('dyn').textContent = A.dyn;
+  renderDrives(); drawProfiles(); renderFinding();
+  if ($('t-guys').classList.contains('on')) drawGuyChart();
+  if ($('t-env').classList.contains('on')) drawEnvChart();
+  draw3D();
+}
+let drvSeq = 0;
+async function renderDrives() {
+  const my = ++drvSeq;
+  try { const R = await call('drives', { p: P, d: dparams() }); if (my !== drvSeq) return;
+    $('driveK').innerHTML = R.kpis.map(x => `<div class="kpi ${x[2]}"><div class="v">${x[1]}</div><div class="l">${x[0]}</div></div>`).join('');
+    $('driveLog').textContent = R.log; }
+  catch (e) { if (my === drvSeq) $('driveLog').textContent = 'Drive check failed: ' + e.message; }
+}
+// ------------------------------------------------------------------ SVG line charts
+function chart(id, series, o) {
+  const s = $(id).querySelector('svg'), draw = () => {
+    const W = s.clientWidth, H = s.clientHeight; if (!W) return; const m = { l: 52, r: 14, t: 14, b: 40 }, sm = W < 520;
+    const xs = series.flatMap(q => q.pts.map(p => p[0])).concat(o.xl || []), ys = series.flatMap(q => q.pts.map(p => p[1])).concat(o.yl || []);
+    const x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = (o.y1 ?? Math.max(...ys)) * 1.05 || 1;
+    const X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0 || 1) * (H - m.t - m.b);
+    const tick = (a, b, n) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / n || 1))), k = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st, out = []; for (let v = Math.ceil(a / k) * k; v <= b + 1e-9; v += k) out.push(+v.toFixed(6)); return out; };
+    let g = '';
+    tick(y0, y1, sm ? 4 : 6).forEach(v => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".7">${v}</text>`; });
+    tick(x0, x1, sm ? 4 : 8).forEach(v => { g += `<text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${v}</text>`; });
+    g += `<text x="${(m.l + W - m.r) / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="currentColor">${o.xt}</text><text x="12" y="${(m.t + H - m.b) / 2}" transform="rotate(-90 12 ${(m.t + H - m.b) / 2})" text-anchor="middle" font-size="12" fill="currentColor">${o.yt}</text>`;
+    (o.hl || []).forEach(h => { g += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h[0])}" y2="${Y(h[0])}" stroke="${h[1]}" stroke-dasharray="5 4"/>`; });
+    (o.vl || []).forEach(h => { g += `<line y1="${m.t}" y2="${H - m.b}" x1="${X(h[0])}" x2="${X(h[0])}" stroke="${h[1]}" stroke-dasharray="5 4"/><text x="${X(h[0]) + 4}" y="${m.t + 12}" font-size="11" fill="${h[1]}">${h[2]}</text>`; });
+    series.forEach(q => { g += `<polyline fill="none" stroke="${q.c}" stroke-width="2" points="${q.pts.map(p => X(p[0]).toFixed(1) + ',' + Y(Math.min(p[1], y1)).toFixed(1)).join(' ')}"/>`; });
+    s.innerHTML = g;
+  };
+  if (!s._ro) { s._ro = new ResizeObserver(() => s._draw && s._draw()); s._ro.observe(s); }
+  s._draw = draw; draw();
+  let lg = $(id + 'L'); if (!lg) { lg = document.createElement('div'); lg.id = id + 'L'; lg.className = 'lg'; $(id).after(lg); }
+  lg.innerHTML = series.filter(q => q.n).map(q => `<span><i style="background:${q.c}"></i>${q.n}</span>`).join('');
+}
+const PAL = ['#00695a', '#ff6f59', '#3b6fd8', '#e0a100', '#9c4dcc', '#1f9d55', '#b0003a', '#555'];
+let envCSeq = 0, guyCSeq = 0;
+async function drawEnvChart() {
+  if (!ENV) return; const my = ++envCSeq, e = ENV;
+  try { const R = await call('envChart', { p: P, az: e.az, Vallow: e.Vallow }); if (my !== envCSeq) return;
+    chart('fEnv', R.series.map((q, i) => ({ n: q.n, c: PAL[i % PAL.length], pts: q.pts })), { xt: 'basic wind speed V_b (m/s)', yt: 'utilisation', y1: 1.6, x0: 0, x1: R.vmax, hl: [[1, '#d23c25']], vl: [[P.Vb, '#555', 'design V_b'], [e.Vallow, '#00695a', 'V_allow']] });
+    $('envNote').textContent = `Azimuth ${e.az}° (worst found). Utilisation 1.0 = the check exactly meets its required factor. V_allow = ${f(e.Vallow, 2)} m/s, governed by ${e.gov ? e.gov.name : '–'}.`; } catch (err) {}
+}
+async function drawGuyChart() {
+  const my = ++guyCSeq;
+  try { const R = await call('guyChart', { p: P, az: rawAz() }); if (my !== guyCSeq) return;
+    if (!R.series) { $('fGuy').querySelector('svg').innerHTML = '<text x="20" y="30" fill="currentColor">No guys.</text>'; return; }
+    chart('fGuy', R.series.map((q, i) => ({ n: q.n, c: PAL[i % PAL.length], pts: q.pts })), { xt: 'basic wind speed V_b (m/s)', yt: 'guy tension (kN)', x0: 0, x1: R.vmax, hl: [[P.ropeMBL / P.fosRope / 1e3, '#d23c25']], vl: [[P.Vb, '#555', 'design V_b']] }); } catch (err) {}
+}
+function drawProfiles() {
+  const r = A.r, z = A.M.z;
+  chart('fDef', [{ n: 'sway |u| (mm)', c: '#00695a', pts: z.map((zz, i) => [Math.hypot(r.ux[i], r.uy[i]) * 1e3, zz]) }], { xt: 'sway (mm)', yt: 'height z (m)', x0: 0, y0: 0 });
+  chart('fSig', [{ n: 'σ_vm (MPa)', c: '#ff6f59', pts: r.elr.flatMap(e => [[e.vm / 1e6, e.z1], [e.vm / 1e6, e.z2]]) }], { xt: 'von Mises (MPa)', yt: 'height z (m)', x0: 0, y0: 0, xl: [P.Fy / 1e6 / P.fosMat] });
+}
+// ------------------------------------------------------------------ 3D renderer (dependency-free painter's algorithm)
+const cv = $('cv'), cx = cv.getContext('2d');
+const cam = { yaw: -0.75, pitch: 0.32, dist: 1, panX: 0, panY: 0 };
+let picks = [], animT = 0, animOn = false, raf = 0;
+function view(preset) {
+  if (preset === 'iso') Object.assign(cam, { yaw: -0.75, pitch: 0.32, dist: 1, panX: 0, panY: 0 });
+  if (preset === 'side') Object.assign(cam, { yaw: 0, pitch: 0.02, dist: 1, panX: 0, panY: 0 });
+  if (preset === 'plan') Object.assign(cam, { yaw: 0, pitch: 1.5, dist: 1, panX: 0, panY: 0 });
+  draw3D();
+}
+function draw3D() {
+  if (!A) return;
+  const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+  const p = P, r = A.r, M = A.M, ex = +$('sX').value, dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+  $('oX').textContent = '×' + ex;
+  const span = Math.max(p.H * 1.1, ...r.gs.map(g => 2 * g.R), p.baseType === 'tripod' ? 2.6 * p.Rf : 1.5);
+  const tz = p.H * 0.45, sc = Math.min(W, H) * 0.74 / span * cam.dist, cyaw = Math.cos(cam.yaw), syaw = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), Dcam = span * 2.2;
+  const pr = (x, y, z) => { const a = x * cyaw - y * syaw, b = x * syaw + y * cyaw, zz = z - tz, dep = b * cp - zz * sp, up = b * sp + zz * cp, k = Dcam / (Dcam + dep); return [W / 2 + cam.panX + a * sc * k, H * 0.5 + cam.panY - up * sc * k, dep]; };
+  const L = (() => { const v = [0.4, -0.6, 0.7], n = Math.hypot(...v); return v.map(c => c / n); })();
+  const polys = [];
+  const shade = (rgb, nrm, amb = 0.45) => { const d = Math.max(0, nrm[0] * L[0] + nrm[1] * L[1] + nrm[2] * L[2]), k = amb + (1 - amb) * d; return `rgb(${rgb.map(c => Math.round(Math.min(255, c * k))).join(',')})`; };
+  const quad = (pts, rgb, nrm) => { const s = pts.map(q => pr(...q)); polys.push({ s, d: s.reduce((a, q) => a + q[2], 0) / s.length, fill: shade(rgb, nrm) }); };
+  const line = (a, b, col, w, dash, n = 6) => { for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, P0 = a.map((v, k) => v + (b[k] - v) * t0), P1 = a.map((v, k) => v + (b[k] - v) * t1), s = [pr(...P0), pr(...P1)]; polys.push({ s, d: (s[0][2] + s[1][2]) / 2 + 0.001, line: true, col, w, dash }); } };
+  const box = (c, hx, hy, hz, rgb) => { const [x, y, z] = c, V = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].map(v => [x + v[0] * hx, y + v[1] * hy, z + v[2] * hz]);
+    [[[0, 1, 2, 3], [0, 0, -1]], [[4, 5, 6, 7], [0, 0, 1]], [[0, 1, 5, 4], [0, -1, 0]], [[2, 3, 7, 6], [0, 1, 0]], [[1, 2, 6, 5], [1, 0, 0]], [[0, 3, 7, 4], [-1, 0, 0]]].forEach(([ix, n]) => quad(ix.map(i => V[i]), rgb, n)); };
+  const cyl = (a, b, rad, rgb, nseg = 10) => { const ax = b.map((v, i) => v - a[i]), la = Math.hypot(...ax), w = ax.map(v => v / la); let u = Math.abs(w[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]; let e1 = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]]; const n1 = Math.hypot(...e1); e1 = e1.map(v => v / n1); const e2 = [w[1] * e1[2] - w[2] * e1[1], w[2] * e1[0] - w[0] * e1[2], w[0] * e1[1] - w[1] * e1[0]];
+    for (let k = 0; k < nseg; k++) { const t0 = 2 * Math.PI * k / nseg, t1 = 2 * Math.PI * (k + 1) / nseg, d0 = e1.map((v, i) => v * Math.cos(t0) + e2[i] * Math.sin(t0)), d1 = e1.map((v, i) => v * Math.cos(t1) + e2[i] * Math.sin(t1)), dm = d0.map((v, i) => (v + d1[i]) / 2);
+      quad([a.map((v, i) => v + rad * d0[i]), a.map((v, i) => v + rad * d1[i]), b.map((v, i) => v + rad * d1[i]), b.map((v, i) => v + rad * d0[i])], rgb, dm); } };
+  const gr = span * 0.55; cx.lineWidth = 1; cx.strokeStyle = dark ? 'rgba(200,230,215,.13)' : 'rgba(0,70,60,.13)';
+  for (let rr = 1; rr <= gr; rr += 1) { cx.beginPath(); for (let a = 0; a <= 72; a++) { const q = pr(rr * Math.cos(a / 72 * 2 * Math.PI), rr * Math.sin(a / 72 * 2 * Math.PI), 0); a ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1]); } cx.stroke(); }
+  for (let a = 0; a < 360; a += 30) { const q0 = pr(0, 0, 0), q1 = pr(gr * Math.cos(a * Math.PI / 180), gr * Math.sin(a * Math.PI / 180), 0); cx.beginPath(); cx.moveTo(q0[0], q0[1]); cx.lineTo(q1[0], q1[1]); cx.stroke(); if (a % 90 === 0) { cx.fillStyle = dark ? '#9db0a6' : '#5a6b63'; cx.font = '11px Inter,sans-serif'; cx.fillText(a + '°', q1[0] + 3, q1[1] - 3); } }
+  let ux = r.ux.map(v => v * ex), uy = r.uy.map(v => v * ex);
+  if (animOn && MODE) { const mx = Math.max(1e-9, ...M.z.map((_, i) => Math.hypot(MODE.x[i], MODE.y[i]))), amp = 0.06 * p.H / mx * Math.sin(animT); ux = MODE.x.map(v => v * amp); uy = MODE.y.map(v => v * amp); }
+  picks = [];
+  const wa = r.az * Math.PI / 180, wd = [Math.cos(wa), Math.sin(wa)];
+  { const a = pr(-wd[0] * gr * 0.95, -wd[1] * gr * 0.95, 0.02), b = pr(-wd[0] * gr * 0.5, -wd[1] * gr * 0.5, 0.02); cx.strokeStyle = '#3b6fd8'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); cx.stroke(); const an = Math.atan2(b[1] - a[1], b[0] - a[0]); cx.beginPath(); cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - 12 * Math.cos(an - 0.4), b[1] - 12 * Math.sin(an - 0.4)); cx.lineTo(b[0] - 12 * Math.cos(an + 0.4), b[1] - 12 * Math.sin(an + 0.4)); cx.fillStyle = '#3b6fd8'; cx.fill(); cx.font = '600 12px Inter,sans-serif'; cx.fillText(`wind ${f(r.Vb, 1)} m/s @ ${r.az}°`, a[0] + 6, a[1] + 16); }
+  if (p.baseType === 'tripod') {
+    const hz = Math.min(1.5, 0.25 * p.H), hn = M.z.reduce((b, z, i) => Math.abs(z - hz) < Math.abs(M.z[b] - hz) ? i : b, 0), hub = [ux[hn], uy[hn], M.z[hn]];
+    for (let j = 0; j < 3; j++) { const a = (p.footAz0 + 120 * j) * Math.PI / 180, ft = [p.Rf * Math.cos(a), p.Rf * Math.sin(a), 0.03]; cyl(hub, ft, 0.035, [150, 160, 170], 8); box([ft[0], ft[1], 0.02], 0.13, 0.13, 0.02, [90, 100, 110]); }
+  } else box([0, 0, -0.01], 0.25, 0.25, 0.02, [120, 125, 135]);
+  { const bp = pr(0, 0, 0); picks.push({ x: bp[0], y: bp[1], kind: 'base' }); }
+  const allow = p.Fy / p.fosMat;
+  r.elr.forEach((e, k) => { const el = M.els[k], a = [ux[el.n1], uy[el.n1], M.z[el.n1]], b = [ux[el.n2], uy[el.n2], M.z[el.n2]]; cyl(a, b, e.D * 0.75, ucol(e.vm / allow), 14); const m = pr((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); if (k % 2 === 0) picks.push({ x: m[0], y: m[1], kind: 'el', k }); });
+  r.joints.forEach(j => { const ni = M.jointN[j.j], c = [ux[ni], uy[ni], M.z[ni]], Do = M.stagesD[j.j]; cyl([c[0], c[1], c[2] - 0.1], [c[0], c[1], c[2] + 0.02], Do * 0.75 + 0.05, [212, 160, 23], 14); const q = pr(...c); picks.push({ x: q[0], y: q[1], kind: 'joint', j: j.j }); });
+  { const t = M.top, c = [ux[t] + p.ecc * wd[0], uy[t] + p.ecc * wd[1], p.H + p.payHcg], s = Math.sqrt(Math.max(p.payArea, 0.05)) / 2; box(c, s * 0.8, s * 0.8, s * 0.6, [58, 92, 140]); cyl([ux[t], uy[t], p.H], [ux[t], uy[t], p.H + p.payHcg - s * 0.6], 0.04, [80, 80, 80], 8); const q = pr(...c); picks.push({ x: q[0], y: q[1], kind: 'pay' }); }
+  r.gs.forEach((g, i) => { const at = [ux[g.node], uy[g.node], g.h], an = [g.ax, g.ay, 0], util = g.T * p.fosRope / p.ropeMBL, col = g.slack ? '#8a9690' : util > 1 ? '#d23c25' : util > 0.7 ? '#e0a100' : '#1f9d55';
+    line(at, an, col, g.slack ? 1.5 : 2.4, g.slack, 10); box([g.ax, g.ay, 0.06], 0.07, 0.07, 0.06, [224, 160, 0]);
+    const q = pr((at[0] + an[0]) / 2, (at[1] + an[1]) / 2, at[2] / 2); picks.push({ x: q[0], y: q[1], kind: 'guy', i, label: g.slack ? 'slack' : f(g.T / 1e3, 2) + ' kN' }); });
+  if (r.Vb > 0.5) [0.25, 0.5, 0.75, 1].forEach((fr, ai) => { const z = fr * p.H, i = M.z.reduce((b, zz, k) => Math.abs(zz - z) < Math.abs(M.z[b] - z) ? k : b, 0), len = 0.25 * p.H * A.arrows[ai]; line([ux[i] - wd[0] * (len + 0.3), uy[i] - wd[1] * (len + 0.3), z], [ux[i] - wd[0] * 0.3, uy[i] - wd[1] * 0.3, z], '#3b6fd8', 2, false, 1); });
+  polys.sort((a, b) => b.d - a.d);
+  polys.forEach(q => { cx.beginPath(); q.s.forEach((s, i) => i ? cx.lineTo(s[0], s[1]) : cx.moveTo(s[0], s[1]));
+    if (q.line) { cx.strokeStyle = q.col; cx.lineWidth = q.w; cx.setLineDash(q.dash ? [6, 5] : []); cx.stroke(); cx.setLineDash([]); }
+    else { cx.closePath(); cx.fillStyle = q.fill; cx.fill(); cx.strokeStyle = q.fill; cx.lineWidth = 0.6; cx.stroke(); } });
+  cx.font = '11px ui-monospace,monospace';
+  picks.filter(k => k.kind === 'guy').forEach(k => { const tw = cx.measureText(k.label).width; cx.fillStyle = dark ? 'rgba(10,20,16,.8)' : 'rgba(255,255,255,.85)'; cx.fillRect(k.x + 4, k.y - 11, tw + 6, 15); cx.fillStyle = dark ? '#e7efe9' : '#10201a'; cx.fillText(k.label, k.x + 7, k.y); });
+  { const t = M.top, q = pr(ux[t], uy[t], p.H + p.payHcg + 0.5); cx.font = '600 12px Inter,sans-serif'; cx.fillStyle = dark ? '#e7efe9' : '#10201a'; cx.fillText(animOn && MODE ? 'mode 1: ' + f(MODE.f[0], 3) + ' Hz' : `${f(p.payMass, 0)} kg · sway ${f(r.tip * 1e3, 0)} mm`, q[0] + 10, q[1]); }
+  cx.font = '11px Inter,sans-serif'; cx.fillStyle = dark ? 'rgba(231,239,233,.55)' : 'rgba(16,32,26,.5)'; cx.fillText('© Alok Kumar Singh · singhkaalok.github.io', 12, H - 76);
+}
+let drag = null; const ptrs = new Map();
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: false, pan: e.shiftKey || e.button === 2, d0: null }; cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => { if (!drag || !ptrs.has(e.pointerId)) return; const prev = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (drag.d0) cam.dist = Math.min(6, Math.max(0.3, cam.dist * d / drag.d0)); drag.d0 = d; drag.moved = true; draw3D(); return; }
+  const dx = e.clientX - prev[0], dy = e.clientY - prev[1]; if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+  if (drag.pan) { cam.panX += dx; cam.panY += dy; } else { cam.yaw += dx * 0.008; cam.pitch = Math.max(-0.1, Math.min(1.55, cam.pitch + dy * 0.006)); } draw3D(); });
+const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2 && drag) drag.d0 = null; if (ptrs.size === 0) { if (drag && !drag.moved) pick(e); drag = null; cv.style.cursor = 'grab'; } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.min(6, Math.max(0.3, cam.dist * (e.deltaY > 0 ? 0.9 : 1.1))); draw3D(); }, { passive: false });
+cv.addEventListener('dblclick', () => view('iso'));
+function pick(e) {
+  if (!A) return; const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top; let best = null, bd = 26;
+  picks.forEach(k => { const d = Math.hypot(k.x - x, k.y - y); if (d < bd) { bd = d; best = k; } });
+  const box = $('info'); if (!best) { box.classList.remove('on'); return; }
+  const r = A.r, p = P; let h = '';
+  if (best.kind === 'guy') { const g = r.gs[best.i]; h = `<b>Guy L${g.level + 1}-${g.idx + 1}</b> at ${f(g.phi * 180 / Math.PI, 0)}°<br>T = ${f(g.T, 0)} N (T₀ ${f(g.T0, 0)} N)${g.slack ? ' — SLACK' : ''}<br>rope FoS = ${f(p.ropeMBL / Math.max(g.T, 1), 2)} (req. ${p.fosRope})<br>anchor uplift ${f(g.Tv, 0)} N, horizontal ${f(Math.hypot(g.Fx, g.Fy), 0)} N`; }
+  if (best.kind === 'joint') { const j = r.joints[best.j]; h = `<b>Collar joint ${j.j + 1}</b> at z = ${f(j.z, 2)} m<br>M = ${f(j.M, 0)} N·m, V = ${f(j.V, 0)} N<br>R_foot ${f(j.Rfoot, 0)} N, R_collar ${f(j.Rcollar, 0)} N<br>bushing p_peak ${f(j.pPeak / 1e6, 2)} MPa (allow ${f(p.pBushAllow / 1e6, 0)})`; }
+  if (best.kind === 'el') { const e2 = r.elr[best.k]; h = `<b>Tube z = ${f(e2.z1, 2)}–${f(e2.z2, 2)} m</b>, Ø${f(e2.D * 1e3, 0)}<br>N ${f(e2.N, 0)} N, M ${f(Math.max(e2.M1, e2.M2), 0)} N·m<br>σ_vm ${f(e2.vm / 1e6, 1)} MPa (allow ${f(p.Fy / p.fosMat / 1e6, 0)})`; }
+  if (best.kind === 'pay') h = `<b>Payload</b> ${f(p.payMass, 0)} kg, ${p.payArea} m²<br>wind ${f(r.Ld.Fp, 0)} N<br>tilt ${f(r.tiltDeg, 3)}° (limit ${p.tiltLim}°), sway ${f(r.tip * 1e3, 1)} mm`;
+  if (best.kind === 'base') h = r.tip3 ? `<b>Tripod base</b><br>tip-over FoS ${f(r.tip3.fos, 2)} about edge ${f(r.tip3.edgeAz, 0)}°<br>M_over ${f(r.tip3.Mover, 0)} N·m, M_res ${f(r.tip3.Mres, 0)} N·m` : `<b>Base plate</b><br>M = ${f(r.Mbase, 0)} N·m<br>bolt F_t ${f(r.bolts.Ft / 1e3, 2)} kN (F_t,Rd ${f(r.bolts.FtRd / 1e3, 1)} kN)`;
+  box.innerHTML = h; box.classList.add('on');
+}
+function loop(t) { animT = t / 1000 * 2 * Math.PI * Math.min(1.2, Math.max(0.3, MODE ? MODE.f[0] : 0.5)); draw3D(); if (animOn) raf = requestAnimationFrame(loop); }
+$('cMode').onclick = () => { animOn = !animOn && !!MODE; $('cMode').textContent = animOn ? 'Stop animation' : 'Animate mode 1'; if (animOn && !matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(loop); else { cancelAnimationFrame(raf); if (animOn) animT = Math.PI / 2; draw3D(); } };
+$('cIso').onclick = () => view('iso'); $('cSide').onclick = () => view('side'); $('cPlan').onclick = () => view('plan');
+new ResizeObserver(() => draw3D()).observe(cv);
+// ------------------------------------------------------------------ verification
+let verRows = null;
+async function verify() {
+  $('verT').innerHTML = '<tr><td colspan="5">Running on the solver server…</td></tr>';
+  try { const { rows } = await call('verify', { p: P, env: ENV && { Vallow: ENV.Vallow, az: ENV.az } }); verRows = rows;
+    $('verT').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td class="r">${typeof r[1] === 'number' ? r[1].toPrecision(6) : r[1]}</td><td class="r">${typeof r[2] === 'number' ? r[2].toPrecision(6) : r[2]}</td><td class="r">${r[0].startsWith('Newton') ? r[3] + ' fails' : f(r[3] * 100, 3) + ' %'}</td><td><span class="tag ${r[4] ? 'ok' : 'bad'}">${r[4] ? 'PASS' : 'FAIL'}</span></td></tr>`).join('');
+    return rows; } catch (e) { $('verT').innerHTML = `<tr><td colspan="5">Verification failed: ${e.message}</td></tr>`; return []; }
+}
+// ------------------------------------------------------------------ calibration
+$('csv').value = '';
+$('bSyn').onclick = async () => { try { $('csv').value = (await call('synth', { p: P, az: rawAz() })).text; } catch (e) { $('calLog').textContent = 'Server error: ' + e.message; } };
+$('bCal').onclick = async () => { const rows = $('csv').value.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).map(l => l.split(',').map(Number)).filter(a => a.length >= 2 && a.every(Number.isFinite)).map(a => ({ V: a[0], tip: a[1], T: a[2] || 0 }));
+  if (!rows.length) { $('calLog').textContent = 'No valid rows. Use: V_b, tip_mm, guy_kN'; return; }
+  $('calLog').textContent = 'Fitting on the solver server…';
+  try { const c = await call('calibrate', { p: P, rows, az: rawAz() }); setIn('cEI', c.cEI.toFixed(3)); setIn('cE', c.cE.toFixed(3));
+    $('calLog').textContent = `Levenberg–Marquardt fit over ${rows.length} test rows (${c.n} residuals):\n  c_EI = ${c.cEI.toFixed(3)}  (effective mast bending stiffness / nominal)\n  c_E  = ${c.cE.toFixed(3)}  ${c.hasT ? '(effective rope modulus / nominal)' : '(not identifiable: no guy tensions in the data)'}\n  RMS relative residual = ${(c.rms * 100).toFixed(2)} %\nThe multipliers are now applied to all results (Material & limits panel).`; recompute(); }
+  catch (e) { $('calLog').textContent = 'Calibration failed: ' + e.message; } };
+$('bCalR').onclick = () => { setIn('cEI', 1); setIn('cE', 1); recompute(); $('calLog').textContent = 'Multipliers reset to 1.000.'; };
+// ------------------------------------------------------------------ report
+let repMd = '';
+async function buildReport() {
+  if (!A) return; const p = P, r = A.r, e = ENV, img = cv.toDataURL('image/png');
+  $('repMsg').textContent = 'Building…'; const rows = await verify(); $('repMsg').textContent = '';
+  const lt = A.lim.list.map(l => `<tr><td>${l.name}</td><td>${f(l.demand, 2)} ${l.unit}</td><td>${l.inverse ? '≥' : '≤'} ${f(l.cap, 2)} ${l.unit}</td><td>${f(l.util * 100, 0)} %</td><td>${l.util > 1 ? 'FAIL' : 'PASS'}</td></tr>`).join('');
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  $('rep').innerHTML = `<h2 style="font-size:22px">Mast structural &amp; wind-survival check</h2><p style="margin:4px 0 12px">IS 875 (Part 3):2015 wind · second-order beam with tension-only Ernst guys · ${new Date().toLocaleDateString()} · Mast calculator © Alok Kumar Singh</p>
+  <p><b>Sustainable basic wind speed:</b> ${e ? f(e.Vallow, 1) + ' m/s (' + f(e.Vallow * 3.6, 0) + ' km/h) at azimuth ' + e.az + '°, governed by ' + (e.gov ? e.gov.name : '–') : 'still computing'}.</p>
+  <p><b>Configuration:</b> H = ${p.H} m, ${p.stages} stages Ø${f(p.D1 * 1e3, 0)}→Ø${f(p.Dn * 1e3, 0)} × ${f(p.t * 1e3, 1)} mm, E = ${f(p.E / 1e9, 1)} GPa, F_y = ${f(p.Fy / 1e6, 0)} MPa; payload ${p.payMass} kg, ${p.payArea} m², e = ${f(p.ecc * 1e3, 0)} mm; base: ${p.baseType}${p.baseType === 'tripod' ? ', R_f = ' + p.Rf + ' m' : ''}; guys: ${p.guyLevels.length ? p.guyLevels.length + ' level(s) × ' + p.nGuys + ', ' + ROPE_NAMES[p.ropeKey] + ' Ø' + f(p.ropeD * 1e3, 1) + ' mm, MBL ' + f(p.ropeMBL / 1e3, 1) + ' kN, T₀ ' + p.pretPct + '%' : 'none'}; c_EI = ${p.cEI}, c_E = ${p.cE}.</p>
+  <img src="${img}" style="max-width:100%;max-height:320px;border:1px solid #ccc;border-radius:6px">
+  <h3 style="margin-top:12px">Limit states at V_b = ${f(p.Vb, 1)} m/s, azimuth ${r.az}°</h3><table><tr><th>Check</th><th>Demand</th><th>Capacity</th><th>Util.</th><th></th></tr>${lt}</table>
+  <h3 style="margin-top:12px">Worked sums</h3><pre style="white-space:pre-wrap;font-size:11.5px">${esc(A.audit)}</pre>
+  <h3>Dynamics</h3><pre style="white-space:pre-wrap;font-size:11.5px">${esc(A.dyn)}</pre>
+  <h3>Verification (${rows.filter(x => x[4]).length}/${rows.length} pass)</h3><table>${rows.map(x => `<tr><td>${x[0]}</td><td>${x[4] ? 'PASS' : 'FAIL'}</td></tr>`).join('')}</table>`;
+  repMd = `# Mast structural & wind-survival check\n\n_Generated with the mast calculator by Alok Kumar Singh (singhkaalok.github.io)_\n\n` + (e ? `Sustainable V_b = ${f(e.Vallow, 1)} m/s at ${e.az}°, governed by ${e.gov ? e.gov.name : '-'}.\n\n` : '') + `| Check | Demand | Capacity | Util |\n|---|---|---|---|\n` + A.lim.list.map(l => `| ${l.name} | ${f(l.demand, 2)} ${l.unit} | ${f(l.cap, 2)} ${l.unit} | ${f(l.util * 100, 0)} % |`).join('\n') + '\n\n```\n' + A.audit + '\n' + A.dyn + '```\n';
+}
+$('bRep').onclick = buildReport; $('bVer').onclick = verify;
+$('bCopy').onclick = async () => { if (!repMd) await buildReport(); try { await navigator.clipboard.writeText(repMd); $('repMsg').textContent = 'Copied.'; } catch (e) { $('repMsg').textContent = 'Clipboard blocked here; select the report text and copy it.'; } };
+$('bPrint').onclick = () => { try { window.print(); } catch (e) {} };
+// ------------------------------------------------------------------ wiring
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + b.dataset.t));
+  if (!A) return; if (b.dataset.t === 'env') drawEnvChart(); if (b.dataset.t === 'guys') drawGuyChart(); if (b.dataset.t === 'mast') drawProfiles(); if (b.dataset.t === 'ver' && !verRows) verify(); if (b.dataset.t === 'report') buildReport(); });
+$('side').addEventListener('input', e => { if (e.target.id === 'i_mat') { const m = MATS[e.target.value]; if (m) { setIn('E', m[0]); setIn('Fy', m[1]); setIn('rho', m[2]); } } if (e.target.id === 'i_Vb') syncSliders(); recompute(); });
+$('driveIn').addEventListener('input', () => renderDrives());
+$('sV').addEventListener('input', () => { setIn('Vb', $('sV').value); recompute(); });
+$('sA').addEventListener('input', () => recompute(false));
+$('sX').addEventListener('input', () => draw3D());
+$('preset').addEventListener('change', e => applyPreset(e.target.value));
+$('bEnv').onclick = async () => { try { ENV = await call('env', { p: P }); setIn('Vb', ENV.Vallow.toFixed(1)); $('sA').value = ENV.az; syncSliders(); recompute(false); } catch (e) { showErr(e); } };
+$('bWorst').onclick = async () => { try { const w = await call('worst', { p: P }); $('sA').value = w.az; recompute(false); } catch (e) { showErr(e); } };
+syncSliders(); P = params();
+(async () => { try { const w = await call('worst', { p: P }); $('sA').value = w.az; } catch (e) {} recompute(); })();
+}
+</script>
+</body>
+</html>
