@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MastTwin – Telescopic Mast Digital Twin · Alok Kumar Singh</title>
+<meta name="description" content="MastTwin: RFP-to-concept digital twin for telescopic masts, tripods, guy ropes, drives and pan-tilt positioners. Physics checks validated against closed-form and code results.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23e8f5c8'/%3E%3Crect x='16.2' y='24' width='7.6' height='11' rx='1' fill='%230a4f42'/%3E%3Crect x='17.2' y='15' width='5.6' height='10' rx='1' fill='%230a4f42' opacity='.8'/%3E%3Crect x='18.1' y='8' width='3.8' height='8' rx='1' fill='%230a4f42' opacity='.62'/%3E%3Cpath d='M13.5 6.5 A7 7 0 0 1 26.5 6.5' stroke='%230a4f42' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b1220;--card:#111a2b;--line:rgba(255,255,255,.1);--txt:#cbd5e1;--mut:#94a3b8;--cyan:#22d3ee;--ok:#34d399;--warn:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+a{color:var(--cyan)}.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;font-size:14px}nav a{color:var(--mut);text-decoration:none}nav a:hover{color:#fff}
+.hero{padding:40px 0 30px;display:grid;gap:28px}
+.brand{display:flex;align-items:center;gap:14px}.logo{width:56px;height:56px;border-radius:14px;background:#e8f5c8;display:grid;place-items:center}
+.eyebrow{font:12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;color:var(--cyan)}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.1;color:#fff;margin:10px 0 0;letter-spacing:-.02em}
+h2{color:#fff;font-size:26px;margin:0 0 6px;letter-spacing:-.01em}h3{color:#fff;font-size:17px;margin:0 0 6px}
+.lead{font-size:18px;color:var(--mut);max-width:780px;margin:14px 0 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.stat b{display:block;font:600 26px 'JetBrains Mono',ui-monospace,monospace;color:#fff}.stat span{font-size:13px;color:var(--mut)}
+section{padding:42px 0;border-top:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .2s,transform .2s}.card:hover{border-color:rgba(34,211,238,.4);transform:translateY(-2px)}
+.card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top;background:#fff;cursor:zoom-in}.card .b{padding:16px 18px}.card p{margin:0;color:var(--mut);font-size:14.5px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;counter-increment:s}.step::before{content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--cyan);color:#0b1220;font-weight:700;margin-bottom:8px}
+.step p{margin:0;font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:#fff;font-weight:600;background:rgba(255,255,255,.03)}
+td.ok{color:var(--ok);font-weight:600}td.warn{color:var(--warn);font-weight:600}.tblw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+ul.chk{padding-left:0;list-style:none;margin:10px 0 0}ul.chk li{padding-left:22px;position:relative;margin:6px 0;color:var(--mut)}ul.chk li::before{content:'✓';position:absolute;left:0;color:var(--ok);font-weight:700}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;font-size:14.5px}.btn.p{background:var(--cyan);color:#0b1220}.btn.g{border:1px solid rgba(255,255,255,.2);color:#e2e8f0}
+.note{font-size:13px;color:var(--mut)}
+dialog{border:0;padding:0;background:transparent;max-width:96vw}dialog img{max-width:94vw;max-height:90vh;border-radius:10px;background:#fff;display:block}dialog::backdrop{background:rgba(5,9,18,.88)}
+footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><a href="../../">← Alok Kumar Singh</a><a href="../mast-calculator/">Mast calculator</a></nav>
+
+<header class="hero">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><path d="M20 5 L7 35 M20 5 L33 35" stroke="#0a4f42" stroke-width="1.4" stroke-dasharray="2 2" fill="none" opacity=".55"/><rect x="16.2" y="24" width="7.6" height="11" rx="1" fill="#0a4f42"/><rect x="17.2" y="15" width="5.6" height="10" rx="1" fill="#0a4f42" opacity=".8"/><rect x="18.1" y="8" width="3.8" height="8" rx="1" fill="#0a4f42" opacity=".62"/><path d="M13.5 6.5 A7 7 0 0 1 26.5 6.5" stroke="#0a4f42" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="20" cy="7" r="1.8" fill="#0a4f42"/><path d="M9.5 36 H30.5" stroke="#0a4f42" stroke-width="2" stroke-linecap="round"/><path d="M28 13 l3 -3 M31 16 l3 -3" stroke="#0a4f42" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></svg></div>
+    <div><div class="eyebrow">Product engineering tool · 2026</div><h1>MastTwin</h1></div>
+  </div>
+  <p class="lead">A digital twin for telescopic masts, tripods, guy ropes, lift drives and pan-tilt positioners. Paste a tender requirement and MastTwin reads it, searches hundreds of designs, sizes the drive from catalogue parts, checks every structural and serviceability limit, and draws the concept — general arrangement, 2D section and drivetrain — with the physics reason for each choice.</p>
+  <div class="stats">
+    <div class="stat"><b>39/39</b><span>validation tests passed</span></div>
+    <div class="stat"><b>≤ 4 %</b><span>error vs closed-form &amp; code results</span></div>
+    <div class="stat"><b>1.4 %</b><span>agreement with CalculiX FE run of the exported model</span></div>
+    <div class="stat"><b>~150</b><span>designs evaluated per RFP in ~2 s</span></div>
+  </div>
+</header>
+
+<section>
+  <h2>From RFP to validated concept</h2>
+  <p class="note" style="margin:0 0 16px">The same pipeline a product-engineering team follows at tender stage, automated and traceable.</p>
+  <div class="steps">
+    <div class="step"><h3>Read the RFP</h3><p>Extracts height, stowed length, payload and sail area, survival / operational wind, pointing, drive, power bus, base, guys, ice, altitude, temperature and positioner axes — each with its source words and a confidence tag.</p></div>
+    <div class="step"><h3>Synthesise</h3><p>Searches stage count, wall, guy levels and drive type; bisects the smallest base tube that passes every gate; reports honestly when a requirement set is infeasible and why.</p></div>
+    <div class="step"><h3>Size the drive</h3><p>Picks ISO 2904 screws, 6×19 ropes, worm ratios, motors and brakes from standard sizes, and iterates until every drive check passes.</p></div>
+    <div class="step"><h3>Draw &amp; export</h3><p>GA sheet, true-geometry 2D section, generated drive concept; SolidWorks equations, CadQuery STEP script and Abaqus/SIMULIA input.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Inside the tool</h2>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><img src="img/guys.webp" alt="3D twin with guy rope tensions and design inputs" loading="lazy"><div class="b"><h3>3D twin &amp; live checks</h3><p>Second-order (P-Δ) beam model with tension-only Ernst-modulus guys. Change pretension, anchor radius or rope size and the tensions, utilisation and 3D view update instantly.</p></div></div>
+    <div class="card"><img src="img/rfp.webp" alt="RFP extraction step" loading="lazy"><div class="b"><h3>Requirement extraction</h3><p>Every value is traceable to the tender text; missing items are flagged rather than guessed, and user edits are marked.</p></div></div>
+    <div class="card"><img src="img/section.webp" alt="Generated 2D section concept" loading="lazy"><div class="b"><h3>2D section concept</h3><p>Nested tubes, collars, bushings, seals, screw or spindle, rope path and base drive drawn from the loaded design, with section A-A and key data.</p></div></div>
+    <div class="card"><img src="img/drive.webp" alt="Generated drive concept with design decisions" loading="lazy"><div class="b"><h3>Physics-driven drive concept</h3><p>Brake, clutch, crank and torque limiter are included, made optional or left out by rule — self-locking, back-driving, stall torque, crank effort — with a sizing log.</p></div></div>
+    <div class="card"><img src="img/positioner.webp" alt="Azimuth and elevation positioner sizing" loading="lazy"><div class="b"><h3>Azimuth / elevation positioner</h3><p>Torque budget, motor, power-off brake, slip-clutch window, wind-up and pointing error per axis; one axis, both or none, as the RFP requires.</p></div></div>
+    <div class="card"><img src="img/section_pneu.webp" alt="Pneumatic hybrid section" loading="lazy"><div class="b"><h3>Every drive family</h3><p>Pneumatic (locking, non-locking, hybrid with empty-bottle winch), ACME screw, external spindle, winch and strap — each drawn and checked differently.</p></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Validation</h2>
+  <p class="note" style="margin:0 0 14px">Independent checks run on every release. Full test matrix available on request.</p>
+  <div class="tblw"><table>
+    <tr><th>Check</th><th>Reference</th><th>Error</th><th></th></tr>
+    <tr><td>Cantilever tip deflection, base moment</td><td>FL³/3EI, F·L (Timoshenko &amp; Gere)</td><td>&lt; 1 %</td><td class="ok">PASS</td></tr>
+    <tr><td>Euler buckling, tip-loaded cantilever</td><td>π²EI/4L²</td><td>&lt; 2 %</td><td class="ok">PASS</td></tr>
+    <tr><td>Natural frequency with tip mass</td><td>Blevins, Table 8-1</td><td>&lt; 3 %</td><td class="ok">PASS</td></tr>
+    <tr><td>P-Δ amplification</td><td>1/(1−P/P<sub>cr</sub>), AISC 360 App. 8</td><td>&lt; 4 %</td><td class="ok">PASS</td></tr>
+    <tr><td>Wind pressure, k<sub>2</sub>, K<sub>z</sub>, K<sub>e</sub></td><td>IS 875 (Part 3):2015; ANSI/TIA-222-H</td><td>&lt; 1.5 %</td><td class="ok">PASS</td></tr>
+    <tr><td>Power-screw torque &amp; self-locking</td><td>Shigley, Ex. 8-1 and eq. 8-5</td><td>&lt; 3 %</td><td class="ok">PASS</td></tr>
+    <tr><td>Exported FE model vs twin</td><td>CalculiX run of the Abaqus .inp</td><td>1.4 %</td><td class="ok">PASS</td></tr>
+    <tr><td>Behaviour scenarios A–F (pretension, slack guys, ice, P-Δ, drive, pointing)</td><td>Expected engineering trends</td><td>—</td><td class="ok">8/8</td></tr>
+  </table></div>
+  <h3 style="margin-top:28px">RFP stress test — basic to worst case</h3>
+  <div class="tblw" style="margin-top:10px"><table>
+    <tr><th>Case</th><th>Outcome</th><th>Concept</th></tr>
+    <tr><td>8 m vehicle pneumatic, 2.4 m stow</td><td class="ok">passes all gates</td><td>6 stages, Ø175→Ø55, pneumatic locking, 52 kg</td></tr>
+    <tr><td>10 m ACME, guyed tripod</td><td class="ok">passes all gates</td><td>4 stages, Ø145→Ø73, 1 guy level, 56 kg</td></tr>
+    <tr><td>15 m radar, pan-tilt, 160 km/h</td><td class="ok">passes all gates</td><td>9 stages, Ø295→Ø103, 2 guy levels, pneumatic hybrid</td></tr>
+    <tr><td>18 m, 150 kg, TIA-222</td><td class="ok">passes all gates</td><td>7 stages, Ø275→Ø131, 2 guy levels, spindle</td></tr>
+    <tr><td>Cyclone 250 km/h, 10 m</td><td class="ok">passes all gates</td><td>4 stages, Ø150→Ø78, guyed, wind limit 285 km/h</td></tr>
+    <tr><td>20 m free-standing, 0.5° pointing</td><td class="warn">reported infeasible</td><td>tripod tip-over and pointing govern — guys needed</td></tr>
+    <tr><td>14 m mast in a 1.8 m stow</td><td class="warn">reported infeasible</td><td>needs ≥ 12 stages</td></tr>
+    <tr><td>Vague or nonsense text</td><td class="warn">rejected safely</td><td>asks for height, payload and wind</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <h2>Engineering scope</h2>
+  <div class="grid2" style="margin-top:12px">
+    <div><ul class="chk"><li>Stepped Euler–Bernoulli beam, Newton–Raphson with consistent geometric stiffness</li><li>Tension-only guys with Ernst secant modulus and slack detection</li><li>Wind envelope over 24 azimuths; worst direction and governing check</li><li>Ice on tubes and ropes; altitude air density</li><li>Buckling eigenvalue and natural frequencies with payload inertia</li></ul></div>
+    <div><ul class="chk"><li>Tripod tip-over, base bolts, guide-bushing edge pressure</li><li>Payload yaw torsion and pointing (tilt + twist + backlash)</li><li>Pneumatic pressure, free air, vacuum breaker; screw, winch and strap drives</li><li>Deterministic auto-repair of failing gates</li><li>Stiffness calibration from deflection test data</li></ul></div>
+  </div>
+  <div class="cta"><a class="btn p" href="mailto:aaloksenger@gmail.com?subject=MastTwin%20demo">Request a live demo</a><a class="btn g" href="../mast-calculator/">Try the public mast calculator</a></div>
+  <p class="note" style="margin-top:10px">MastTwin is a concept-stage tool. Final designs still need detailed FEA, catalogue verification and testing.</p>
+</section>
+
+<footer>© 2026 Alok Kumar Singh · MastTwin. The solver and twin are proprietary; this page shows outputs only.</footer>
+</div>
+<dialog id="lb"><img alt=""></dialog>
+<script>
+const lb=document.getElementById('lb');document.querySelectorAll('.card img').forEach(i=>i.onclick=()=>{lb.querySelector('img').src=i.src;lb.querySelector('img').alt=i.alt;lb.showModal();});lb.onclick=()=>lb.close();
+</script>
+</body>
+</html>
