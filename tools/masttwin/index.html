@@ -32,6 +32,7 @@ ul.chk{padding-left:0;list-style:none;margin:10px 0 0}ul.chk li{padding-left:22p
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-block;padding:12px 20px;border-radius:10px;font-weight:600;text-decoration:none;font-size:14.5px}.btn.p{background:var(--cyan);color:#0b1220}.btn.g{border:1px solid rgba(255,255,255,.2);color:#e2e8f0}
 .note{font-size:13px;color:var(--mut)}
 dialog{border:0;padding:0;background:transparent;max-width:96vw}dialog img{max-width:94vw;max-height:90vh;border-radius:10px;background:#fff;display:block}dialog::backdrop{background:rgba(5,9,18,.88)}
+.fl{display:grid;gap:6px;font-size:14px}.fl span{color:var(--mut)}.fl input,.fl select,.fl textarea{width:100%;background:#0b1220;border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:#f1f5f9;font:inherit}.fl input:focus,.fl select:focus,.fl textarea:focus{outline:2px solid rgba(34,211,238,.4);border-color:rgba(34,211,238,.6)}
 footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 </style>
 </head>
@@ -110,8 +111,24 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
     <div><ul class="chk"><li>Stepped Euler–Bernoulli beam, Newton–Raphson with consistent geometric stiffness</li><li>Tension-only guys with Ernst secant modulus and slack detection</li><li>Wind envelope over 24 azimuths; worst direction and governing check</li><li>Ice on tubes and ropes; altitude air density</li><li>Buckling eigenvalue and natural frequencies with payload inertia</li></ul></div>
     <div><ul class="chk"><li>Tripod tip-over, base bolts, guide-bushing edge pressure</li><li>Payload yaw torsion and pointing (tilt + twist + backlash)</li><li>Pneumatic pressure, free air, vacuum breaker; screw, winch and strap drives</li><li>Deterministic auto-repair of failing gates</li><li>Stiffness calibration from deflection test data</li></ul></div>
   </div>
-  <div class="cta"><a class="btn p" href="mailto:aaloksenger@gmail.com?subject=MastTwin%20demo">Request a live demo</a><a class="btn g" href="../mast-calculator/">Try the public mast calculator</a></div>
-  <p class="note" style="margin-top:10px">MastTwin is a concept-stage tool. Final designs still need detailed FEA, catalogue verification and testing.</p>
+  <div class="cta"><a class="btn p" href="https://mast-solver-api.onrender.com/masttwin" target="_blank" rel="noopener">Try MastTwin free · 5 min</a><a class="btn g" href="#demo">Request a live demo</a><a class="btn g" href="../mast-calculator/">Basic mast calculator</a></div>
+  <p class="note" style="margin-top:10px">One free 5-minute session per visitor per day. The server sleeps when idle, so the first load can take 30–60 s. MastTwin is a concept-stage tool; final designs still need detailed FEA, catalogue verification and testing.</p>
+</section>
+
+<section id="demo">
+  <h2>Request a live demo</h2>
+  <p class="note" style="margin:0 0 16px">Send your RFP or requirement and I will walk you through MastTwin on it, or share full access.</p>
+  <form id="demoForm" class="tblw" style="padding:20px;display:grid;gap:14px;max-width:720px" novalidate>
+    <div style="display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <label class="fl"><span>Name</span><input name="name" required autocomplete="name"></label>
+      <label class="fl"><span>Work email</span><input name="email" type="email" required autocomplete="email"></label>
+      <label class="fl"><span>Company / organisation</span><input name="org" autocomplete="organization"></label>
+      <label class="fl"><span>Interest</span><select name="type"><option>Live demo</option><option>Full access</option><option>Design study for an RFP</option><option>Other</option></select></label>
+    </div>
+    <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+    <label class="fl"><span>Requirement / message</span><textarea name="message" rows="4" required placeholder="Mast height, payload, wind, drive, timeline…"></textarea></label>
+    <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn p" type="submit" style="border:0;cursor:pointer">Send request</button><span id="demoStatus" class="note" role="status" aria-live="polite"></span></div>
+  </form>
 </section>
 
 <footer>© 2026 Alok Kumar Singh · MastTwin. The solver and twin are proprietary; this page shows outputs only.</footer>
@@ -119,6 +136,14 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
 <dialog id="lb"><img alt=""></dialog>
 <script>
 const lb=document.getElementById('lb');document.querySelectorAll('.card img').forEach(i=>i.onclick=()=>{lb.querySelector('img').src=i.src;lb.querySelector('img').alt=i.alt;lb.showModal();});lb.onclick=()=>lb.close();
+
+const df=document.getElementById('demoForm'),ds=document.getElementById('demoStatus');
+df.addEventListener('submit',async e=>{e.preventDefault();if(!df.checkValidity()){df.reportValidity();return;}
+  const d=Object.fromEntries(new FormData(df));if(d._honey)return;ds.textContent='Sending…';
+  const fallback=()=>{location.href='mailto:aaloksenger@gmail.com?subject='+encodeURIComponent('MastTwin '+d.type+' – '+d.name)+'&body='+encodeURIComponent(d.message+'\n\n'+d.name+' · '+d.email+' · '+(d.org||''));};
+  try{const r=await fetch('https://formsubmit.co/ajax/aaloksenger@gmail.com',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'MastTwin '+d.type+' request',_template:'table',name:d.name,email:d.email,organisation:d.org,interest:d.type,message:d.message})});
+    const j=await r.json().catch(()=>({}));if(r.ok&&String(j.success)!=='false'){ds.textContent='Thanks — request sent. I will reply by email.';df.reset();}else{ds.textContent='Could not send online; opening your email app…';fallback();}}
+  catch(er){ds.textContent='Could not send online; opening your email app…';fallback();}});
 </script>
 </body>
 </html>
